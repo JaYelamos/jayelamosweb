@@ -1,0 +1,40 @@
+# Plantilla segura para el repositorio público.
+# Copia este archivo a `iac/terraform.tfvars` (ignorado por Git) para personalizar tu entorno local.
+#
+# RECOMENDACIÓN ZERO TRUST ($0/mes):
+# 1. Conecta la GitHub App oficial de AWS Amplify desde la consola de Amplify y deja
+#    `github_access_token = null` para eliminar por completo tokens estáticos (PAT).
+# 2. Si necesitas usar temporalmente un token durante la migración, no lo escribas en archivos
+#    versionados: expórtalo en tu terminal con `export TF_VAR_github_access_token="ghp_..."`
+#    o guarda el secreto en AWS Secrets Manager pasando `github_token_secret_arn`.
+
+aws_region     = "eu-west-1"
+environment    = "prod"
+project_name   = "jayelamosweb"
+owner          = "JaYelamos"
+cost_center    = "personal-web"
+workload_tier  = "lightweight-static-web"
+app_name       = "jayelamosweb"
+repository_url = "https://github.com/JaYelamos/jayelamosweb"
+branch_name    = "main"
+domain_name    = "jayelamos.com"
+
+wait_for_domain_verification = false
+
+hugo_version      = "0.139.3"
+dart_sass_version = "1.81.0"
+hugo_sha256       = null
+dart_sass_sha256  = null
+
+# Dejar en null al usar AWS Amplify GitHub App o usar TF_VAR_github_access_token
+github_access_token     = null
+github_token_secret_arn = null
+kms_key_arn             = null
+
+# Opciones gratuitas activables bajo demanda (desactivadas por defecto)
+enable_github_oidc       = false
+enable_cost_budget       = false
+monthly_budget_limit_usd = "5.0"
+# Pasa los correos de alerta por variable de entorno para no exponerlos:
+# export TF_VAR_budget_notification_emails='["tu-correo@ejemplo.com"]'
+budget_notification_emails = []

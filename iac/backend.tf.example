@@ -1,0 +1,19 @@
+# Plantilla opcional para migrar el estado Terraform desde local hacia Amazon S3 cifrado.
+# Copia este archivo a iac/backend.tf, sustituye los marcadores <...> por tus valores reales
+# y ejecuta `terraform init -migrate-state` (o `tofu init -migrate-state`).
+#
+# Prerrequisitos recomendados en el bucket S3 de estado:
+# - Versionado habilitado (`aws_s3_bucket_versioning`)
+# - Bloqueo total de acceso público (`aws_s3_bucket_public_access_block`)
+# - Cifrado por defecto con KMS CMK (`aws_s3_bucket_server_side_encryption_configuration`)
+
+terraform {
+  backend "s3" {
+    bucket       = "jayelamosweb-tfstate-<aws-account-id>"
+    key          = "amplify/prod/terraform.tfstate"
+    region       = "eu-west-1"
+    encrypt      = true
+    kms_key_id   = "arn:aws:kms:eu-west-1:<aws-account-id>:key/<kms-key-id>"
+    use_lockfile = true
+  }
+}
