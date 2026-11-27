@@ -140,7 +140,12 @@ resource "aws_amplify_domain_association" "customDomain" {
     prefix      = "www"
   }
 
-  certificate_settings {
-    type = "AMPLIFY_MANAGED"
+  dynamic "certificate_settings" {
+    for_each = var.custom_certificate_arn != null ? [var.custom_certificate_arn] : []
+
+    content {
+      type                   = "CUSTOM"
+      custom_certificate_arn = certificate_settings.value
+    }
   }
 }

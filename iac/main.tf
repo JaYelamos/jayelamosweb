@@ -1,4 +1,4 @@
-provider "aws" {
+-provider "aws" {
   region = var.aws_region
 
   default_tags {
@@ -15,6 +15,7 @@ module "web" {
   branch_stage                 = local.selected_env_config.branch_stage
   domain_name                  = var.domain_name
   wait_for_domain_verification = var.wait_for_domain_verification
+  custom_certificate_arn       = var.custom_certificate_arn
   hugo_version                 = var.hugo_version
   dart_sass_version            = var.dart_sass_version
   hugo_sha256                  = var.hugo_sha256

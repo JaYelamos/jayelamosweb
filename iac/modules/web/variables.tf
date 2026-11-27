@@ -64,6 +64,17 @@ variable "wait_for_domain_verification" {
   }
 }
 
+variable "custom_certificate_arn" {
+  description = "ARN opcional de certificado ACM en us-east-1 (null deja que AWS Amplify gestione el certificado AMPLIFY_MANAGED)."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.custom_certificate_arn == null ? true : can(regex("^arn:aws[a-z-]*:acm:us-east-1:[0-9]{12}:certificate/[A-Za-z0-9-]+$", var.custom_certificate_arn))
+    error_message = "custom_certificate_arn debe ser null o un ARN válido de AWS Certificate Manager (ACM) en us-east-1."
+  }
+}
+
 variable "hugo_version" {
   description = "Versión semántica de Hugo Extended descargada y verificada en preBuild."
   type        = string

@@ -20,6 +20,7 @@ branch_name    = "main"
 domain_name    = "jayelamos.com"
 
 wait_for_domain_verification = false
+custom_certificate_arn       = null
 
 hugo_version      = "0.139.3"
 dart_sass_version = "1.81.0"
