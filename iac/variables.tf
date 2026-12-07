@@ -198,13 +198,13 @@ variable "github_token_secret_arn" {
 }
 
 variable "kms_key_arn" {
-  description = "ARN opcional de clave KMS CMK para cifrar el grupo de logs de CloudWatch (null mantiene cifrado gestionado sin coste mensual adicional)."
+  description = "ARN opcional de clave KMS CMK (:key/...) para cifrar el grupo de logs de CloudWatch (null mantiene cifrado gestionado sin coste mensual adicional)."
   type        = string
   default     = null
 
   validation {
-    condition     = var.kms_key_arn == null ? true : can(regex("^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:(key|alias)/[A-Za-z0-9/_-]+$", var.kms_key_arn))
-    error_message = "kms_key_arn debe ser null o un ARN válido de AWS KMS."
+    condition     = var.kms_key_arn == null ? true : can(regex("^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:key/[A-Za-z0-9-]+$", var.kms_key_arn))
+    error_message = "kms_key_arn debe ser null o un ARN de clave KMS válido con formato :key/<key-id> (CloudWatch Logs no acepta ARNs :alias/)."
   }
 }
 

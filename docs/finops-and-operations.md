@@ -35,18 +35,20 @@ El comportamiento del submódulo `web` se ajusta automáticamente según `var.en
 
 La arquitectura está deliberadamente ajustada para operar dentro de las capas gratuitas o de pago por uso mínimo de AWS:
 
-1. **Certificado TLS gratuito (`AMPLIFY_MANAGED`)**: Evita costes de certificados privados; ACM público en `us-east-1` también es gratuito si se desea personalizar (`custom_certificate_arn`).
-2. **Sin KMS CMK obligatoria (`kms_key_arn = null`)**: Ahorra ~$1,00 USD/mes + llamadas API usando el cifrado gestionado de AWS CloudWatch, dejando preparado el parámetro para entornos que exijan CMK.
+1. **Certificado TLS gratuito (`AMPLIFY_MANAGED`)**: Configurado explícitamente en `certificate_settings` evitando costes de certificados privados; ACM público en `us-east-1` también es gratuito si se desea personalizar (`custom_certificate_arn`).
+2. **Sin KMS CMK obligatoria (`kms_key_arn = null`)**: Ahorra ~$1,00 USD/mes + llamadas API usando el cifrado gestionado de AWS CloudWatch, dejando preparado el parámetro (`:key/<key-id>`) para entornos que exijan CMK.
 3. **GitHub App frente a Secrets Manager (`github_token_secret_arn = null`)**: Ahorra $0,40 USD/mes fijos por secreto almacenado en Secrets Manager y elimina rotación manual de tokens.
-4. **Caché de binarios y artefactos Hugo en `build_spec`**: Evita descargar `Hugo` y `Dart Sass` en cada commit y reutiliza `.hugo`, reduciendo los minutos facturables de compilación en AWS Amplify ($0,01 USD/min fuera de capa gratuita).
-5. **Bloqueo de ramas efímeras y PR Previews**: `enable_auto_branch_creation = false` y `enable_pull_request_preview = false` evitan compilaciones accidentales en ramas secundarias.
-6. **Retención corta de logs (7–14 días)**: Mantiene el almacenamiento de `/aws/amplify/jayelamosweb` muy por debajo de los 5 GB gratuitos de CloudWatch Logs.
+4. **Sin CloudFront + WAF dedicado para sitio 100% estático**: Ahorra ~$15+/mes manteniendo protección AWS Shield Standard ($0/mes) y cabeceras HTTP estrictas (ver excepción documentada en `security-and-compliance.md`).
+5. **Caché de binarios y artefactos Hugo en `build_spec`**: Evita descargar `Hugo` y `Dart Sass` en cada commit (revalidando integridad con `.verified_sha256`) y reutiliza `.hugo`, reduciendo los minutos facturables de compilación en AWS Amplify ($0,01 USD/min fuera de capa gratuita).
+6. **Bloqueo de ramas efímeras y PR Previews**: `enable_auto_branch_creation = false` y `enable_pull_request_preview = false` evitan compilaciones accidentales en ramas secundarias.
+7. **Retención corta de logs (7–14 días)**: Mantiene el almacenamiento de `/aws/amplify/jayelamosweb` muy por debajo de los 5 GB gratuitos de CloudWatch Logs.
+8. **Cifrado nativo de estado local ($0/mes)**: `iac/encryption.tf.example` permite cifrar `terraform.tfstate` localmente con `PBKDF2` + `AES-GCM` en OpenTofu `>= 1.10.0` sin costes de almacenamiento remoto.
 
 ---
 
 ## 4. Control Presupuestario (`aws_budgets_budget.monthly_cost`)
 
-Para prevenir cargos inesperados (por ejemplo, picos anómalos de transferencia CDN o builds en bucle), `iac/main.tf` incluye un presupuesto mensual activable sin coste adicional (los primeros presupuestos en AWS Budgets son gratuitos):
+Para prevenir cargos inesperados (por ejemplo, picos anómalos de transferencia CDN o builds en bucle), `iac/main.tf` incluye un presupuesto mensual activable sin coste adicional (los primeros presupuestos en AWS Budgets son gratuitos) junto con el bloque `check "cost_budget_requires_emails"` (que alerta si se habilita `enable_cost_budget = true` con `budget_notification_emails` vacío):
 
 - **Activación**: `enable_cost_budget = true` + al menos un correo en `TF_VAR_budget_notification_emails`.
 - **Importe por defecto**: `monthly_budget_limit_usd = "5.0"` USD/mes.
@@ -73,12 +75,16 @@ Para prevenir cargos inesperados (por ejemplo, picos anómalos de transferencia 
 
 ---
 
-## 6. Operación Habitual y Notas de Mantenimiento
+## 6. Operación Habitual y Gobernanza Multi-Agente
 
-### Comandos Estándar (OpenTofu / Terraform)
+### Comandos Estándar (OpenTofu `>= 1.10.0`)
 ```bash
 cd iac
 cp terraform.tfvars.example terraform.tfvars   # Solo la primera vez (ignorado por Git)
+
+# Opcional: activar cifrado nativo local ($0/mes)
+# cp encryption.tf.example encryption.tf
+# export TF_VAR_state_encryption_passphrase="tu-frase-de-paso-larga-y-aleatoria"
 
 # Exportar variables sensibles por entorno si se activan alertas de presupuesto:
 export TF_VAR_budget_notification_emails='["tu-email@dominio.com"]'
@@ -89,5 +95,5 @@ tofu validate
 tofu plan
 ```
 
-### Hallazgos Técnicos Pendientes Registrados
-- **`iac/main.tf` (línea 1)**: Se ha detectado un guion inicial (`-provider "aws" {`) que invalida `tofu validate` / `terraform validate` hasta su corrección mediante el flujo estándar de agentes (`@terri-lite` → `@cibie` → `@revie`).
+### Flujo de Gobernanza IaC (`AGENTS.md`)
+- Toda modificación sobre `iac/` sigue el flujo de agentes **Archie** (orquestación) → **Terri** (generación/refactorización IaC) → **Cibie** (análisis estático y seguridad) → **Revie** (auditoría procedimental sobre modelo independiente).

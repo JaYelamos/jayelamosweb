@@ -141,3 +141,19 @@ resource "aws_iam_role_policy" "github_actions_amplify" {
   role   = aws_iam_role.github_actions_ci[0].id
   policy = data.aws_iam_policy_document.github_oidc_permissions[0].json
 }
+
+# Validación Zero Trust (H-01): evita configurar simultáneamente dos fuentes de token GitHub.
+check "github_token_single_source" {
+  assert {
+    condition     = !(nonsensitive(var.github_access_token != null) && var.github_token_secret_arn != null)
+    error_message = "Configura como máximo una fuente de token GitHub (github_access_token o github_token_secret_arn, preferiblemente ambos en null para usar AWS Amplify GitHub App)."
+  }
+}
+
+# Control FinOps (H-09): alerta cuando enable_cost_budget está activo sin destinatarios de correo.
+check "cost_budget_requires_emails" {
+  assert {
+    condition     = !(var.enable_cost_budget && nonsensitive(length(var.budget_notification_emails)) == 0)
+    error_message = "enable_cost_budget = true requiere al menos una dirección en budget_notification_emails (p. ej. vía TF_VAR_budget_notification_emails) para aprovisionar aws_budgets_budget."
+  }
+}

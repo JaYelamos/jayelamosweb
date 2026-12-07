@@ -20,7 +20,7 @@ output "production_branch_url" {
 
 output "custom_domain_certificate_verification_dns_record" {
   description = "Registro DNS CNAME para verificar la titularidad del dominio y el certificado TLS."
-  value       = aws_amplify_domain_association.customDomain.certificate_verification_dns_record
+  value       = aws_amplify_domain_association.custom_domain.certificate_verification_dns_record
 }
 
 output "amplify_service_role_arn" {

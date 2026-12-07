@@ -1,0 +1,63 @@
+# Plantilla opcional de cifrado nativo de estado para OpenTofu >= 1.10.0 ($0/mes).
+# Copia este archivo a `iac/encryption.tf` (no lo subas con secretos ni frases de paso)
+# si utilizas `github_access_token` / `github_token_secret_arn` o deseas cifrar `terraform.tfstate`
+# y los archivos de plan en reposo localmente sin coste de servicios externos.
+#
+# Uso recomendado (PBKDF2 + AES-GCM, $0/mes):
+# 1. Define la frase de paso en tu entorno (nunca en archivos versionados):
+#      export TF_VAR_state_encryption_passphrase="tu-frase-de-paso-larga-y-aleatoria"
+# 2. Para migrar un `terraform.tfstate` local previo sin cifrar, descomenta temporalmente
+#    `method "unencrypted" "migrate"` y el bloque `fallback` durante el primer `tofu apply`,
+#    y vuelve a comentarlos tras completar la migración.
+
+variable "state_encryption_passphrase" {
+  description = "Frase de paso (>= 16 caracteres) inyectada vía TF_VAR_state_encryption_passphrase para cifrado PBKDF2 del estado OpenTofu."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = length(var.state_encryption_passphrase) >= 16
+    error_message = "state_encryption_passphrase debe tener al menos 16 caracteres."
+  }
+}
+
+terraform {
+  encryption {
+    key_provider "pbkdf2" "state_passphrase" {
+      passphrase    = var.state_encryption_passphrase
+      key_length    = 32
+      iterations    = 600000
+      salt_length   = 32
+      hash_function = "sha512"
+    }
+
+    method "aes_gcm" "state_method" {
+      keys = key_provider.pbkdf2.state_passphrase
+    }
+
+    # Descomenta únicamente durante la migración inicial desde un estado sin cifrar:
+    # method "unencrypted" "migrate" {}
+
+    state {
+      method   = method.aes_gcm.state_method
+      enforced = true
+
+      # Descomenta únicamente durante el primer `tofu apply` de migración:
+      # fallback {
+      #   method = method.unencrypted.migrate
+      # }
+    }
+
+    plan {
+      method   = method.aes_gcm.state_method
+      enforced = true
+    }
+
+    # Alternativa con AWS KMS CMK (descomenta y reemplaza key_provider arriba si usas KMS):
+    # key_provider "aws_kms" "state_kms" {
+    #   kms_key_id = "arn:aws:kms:eu-west-1:<aws-account-id>:key/<kms-key-id>"
+    #   key_spec   = "AES_256"
+    #   region     = "eu-west-1"
+    # }
+  }
+}

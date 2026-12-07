@@ -1,9 +1,5 @@
 data "aws_caller_identity" "current" {}
 
-data "aws_partition" "current" {}
-
-data "aws_region" "current" {}
-
 # Grupo de logs acotado en retención (14 días por defecto, dentro de capa gratuita) y cifrado opcional KMS CMK.
 resource "aws_cloudwatch_log_group" "amplify" {
   name              = "/aws/amplify/${var.app_name}"
@@ -47,7 +43,7 @@ data "aws_iam_policy_document" "amplify_permissions" {
     actions = ["logs:CreateLogGroup"]
 
     resources = [
-      "arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:log-group:/aws/amplify/${var.app_name}*",
+      aws_cloudwatch_log_group.amplify.arn,
     ]
 
     condition {
@@ -76,23 +72,6 @@ data "aws_iam_policy_document" "amplify_permissions" {
       test     = "Bool"
       variable = "aws:SecureTransport"
       values   = ["true"]
-    }
-  }
-
-  dynamic "statement" {
-    for_each = var.github_token_secret_arn != null ? [var.github_token_secret_arn] : []
-
-    content {
-      sid       = "AllowReadGitHubTokenFromSecretsManager"
-      effect    = "Allow"
-      actions   = ["secretsmanager:GetSecretValue"]
-      resources = [statement.value]
-
-      condition {
-        test     = "Bool"
-        variable = "aws:SecureTransport"
-        values   = ["true"]
-      }
     }
   }
 }
